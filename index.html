@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPC Mechanisms Simulation</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        h1, h2 {
+            text-align: center;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .simulation-container {
+            margin-bottom: 30px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .process {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            position: absolute;
+            transition: transform 0.5s ease, background 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: pointer;
+        }
+        
+        .process:hover {
+            transform: scale(1.05);
+        }
+        
+        .process.active {
+            background: linear-gradient(135deg, #ff9966, #ff5e62);
+        }
+        
+        .simulation-area {
+            position: relative;
+            height: 300px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin: 20px 0;
+            overflow: hidden;
+            border: 1px solid #eaeaea;
+        }
+        
+        .message {
+            position: absolute;
+            padding: 8px 12px;
+            background-color: #ffeb3b;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            opacity: 0;
+        }
+        
+        .pipe {
+            position: absolute;
+            height: 10px;
+            background-color: #ccc;
+            top: 50%;
+            transform: translateY(-50%);
+            border-radius: 10px;
+        }
+        
+        .shared-memory {
+            position: absolute;
+            width: 150px;
+            height: 80px;
+            background-color: #81c784;
+            border-radius: 8px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .mailbox {
+            position: absolute;
+            width: 120px;
+            height: 100px;
+            background-color: #4fc3f7;
+            border-radius: 8px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .message-queue {
+            background-color: white;
+            border-radius: 4px;
+            width: 80%;
+            height: 60px;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            overflow: hidden;
+        }
+        
+        .queue-message {
+            width: 90%;
+            padding: 3px;
+            margin: 2px 0;
+            background-color: #ffeb3b;
+            border-radius: 3px;
+            font-size: 10px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .control-panel {
+            text-align: center;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 15px;
+            background-color: #6e8efb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #5d7ce6;
+        }
+        
+        .info-panel {
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Inter-Process Communication (IPC) Simulation</h1>
+        
+        <!-- Pipes Simulation -->
+        <div class="simulation-container">
+            <h2>Pipes</h2>
+            <p>Unidirectional communication channel between processes.</p>
+            <div class="control-panel">
+                <button id="start-pipes">Send Message</button>
+                <button id="reset-pipes">Reset</button>
+            </div>
+            <div class="simulation-area" id="pipes-simulation">
+                <div class="process" id="process-pipe-1" style="left: 50px; top: 100px;">Process A</div>
+                <div class="process" id="process-pipe-2" style="right: 50px; top: 100px;">Process B</div>
+                <div class="pipe" id="pipe" style="left: 150px; width: 60%;"></div>
+            </div>
+            <div class="info-panel">
+                <p><strong>Pipes:</strong> A pipe is a unidirectional communication channel between two processes. One process writes to the pipe, and another reads from it. Commonly used for parent-child process communication in Unix/Linux systems.</p>
+            </div>
+        </div>
+        
+        <!-- Shared Memory Simulation -->
+        <div class="simulation-container">
+            <h2>Shared Memory</h2>
+            <p>Multiple processes accessing the same memory region.</p>
+            <div class="control-panel">
+                <button id="start-shared-memory">Write to Memory</button>
+                <button id="read-shared-memory">Read from Memory</button>
+                <button id="reset-shared-memory">Reset</button>
+            </div>
+            <div class="simulation-area" id="shared-memory-simulation">
+                <div class="process" id="process-sm-1" style="left: 100px; top: 100px;">Process A</div>
+                <div class="process" id="process-sm-2" style="right: 100px; top: 100px;">Process B</div>
+                <div class="shared-memory" id="shared-memory">Shared Memory</div>
+            </div>
+            <div class="info-panel">
+                <p><strong>Shared Memory:</strong> Multiple processes can access the same region of memory. It's the fastest IPC mechanism since the data doesn't need to be copied between processes. However, requires synchronization mechanisms to prevent race conditions.</p>
+            </div>
+        </div>
+        
+        <!-- Message Queue Simulation -->
+        <div class="simulation-container">
+            <h2>Message Queue</h2>
+            <p>Processes exchange messages through a queue.</p>
+            <div class="control-panel">
+                <button id="send-message-queue">Send Message</button>
+                <button id="receive-message-queue">Receive Message</button>
+                <button id="reset-message-queue">Reset</button>
+            </div>
+            <div class="simulation-area" id="message-queue-simulation">
+                <div class="process" id="process-mq-1" style="left: 100px; top: 100px;">Process A</div>
+                <div class="process" id="process-mq-2" style="right: 100px; top: 100px;">Process B</div>
+                <div class="mailbox" id="message-queue">
+                    Message Queue
+                    <div class="message-queue" id="queue-contents"></div>
+                </div>
+            </div>
+            <div class="info-panel">
+                <p><strong>Message Queue:</strong> Processes exchange messages through a queue data structure. Messages can be retrieved in any order (not necessarily FIFO). Message queues persist independently of the processes using them.</p>
+            </div>
+        </div>
+        
+        <!-- Sockets Simulation -->
+        <div class="simulation-container">
+            <h2>Sockets</h2>
+            <p>Communication between processes on different machines.</p>
+            <div class="control-panel">
+                <button id="start-sockets">Send Request</button>
+                <button id="reset-sockets">Reset</button>
+            </div>
+            <div class="simulation-area" id="sockets-simulation">
+                <div class="process" id="process-sock-1" style="left: 100px; top: 100px;">Client</div>
+                <div class="process" id="process-sock-2" style="right: 100px; top: 100px;">Server</div>
+            </div>
+            <div class="info-panel">
+                <p><strong>Sockets:</strong> Sockets allow processes to communicate over a network, making them suitable for distributed computing. They can use various protocols like TCP (reliable, connection-oriented) or UDP (unreliable, connectionless).</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Pipe Simulation
+        const startPipesBtn = document.getElementById('start-pipes');
+        const resetPipesBtn = document.getElementById('reset-pipes');
+        const processPipe1 = document.getElementById('process-pipe-1');
+        const processPipe2 = document.getElementById('process-pipe-2');
+        const pipe = document.getElementById('pipe');
+        
+        startPipesBtn.addEventListener('click', function() {
+            // Send message through pipe
+            processPipe1.classList.add('active');
+            
+            // Create message
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = 'Hello!';
+            message.style.left = '150px';
+            message.style.top = '95px';
+            document.getElementById('pipes-simulation').appendChild(message);
+            
+            // Animate message
+            setTimeout(() => {
+                message.style.transition = 'left 1.5s linear, opacity 0.5s ease-in-out';
+                message.style.opacity = '1';
+                
+                setTimeout(() => {
+                    message.style.left = pipe.offsetWidth + 150 + 'px';
+                    
+                    setTimeout(() => {
+                        processPipe2.classList.add('active');
+                        message.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            message.remove();
+                        }, 500);
+                    }, 1500);
+                }, 100);
+            }, 200);
+        });
+        
+        resetPipesBtn.addEventListener('click', function() {
+            processPipe1.classList.remove('active');
+            processPipe2.classList.remove('active');
+            const messages = document.querySelectorAll('#pipes-simulation .message');
+            messages.forEach(msg => msg.remove());
+        });
+        
+        // Shared Memory Simulation
+        const startSharedMemoryBtn = document.getElementById('start-shared-memory');
+        const readSharedMemoryBtn = document.getElementById('read-shared-memory');
+        const resetSharedMemoryBtn = document.getElementById('reset-shared-memory');
+        const processSM1 = document.getElementById('process-sm-1');
+        const processSM2 = document.getElementById('process-sm-2');
+        const sharedMemory = document.getElementById('shared-memory');
+        let memoryValue = null;
+        
+        startSharedMemoryBtn.addEventListener('click', function() {
+            processSM1.classList.add('active');
+            
+            // Create message
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = 'Data: 42';
+            message.style.left = processSM1.offsetLeft + 50 + 'px';
+            message.style.top = processSM1.offsetTop + 'px';
+            document.getElementById('shared-memory-simulation').appendChild(message);
+            
+            // Animate message to shared memory
+            setTimeout(() => {
+                message.style.transition = 'left 0.8s ease-out, top 0.8s ease-out, opacity 0.5s ease-in-out';
+                message.style.opacity = '1';
+                
+                setTimeout(() => {
+                    message.style.left = sharedMemory.offsetLeft + sharedMemory.offsetWidth / 2 + 'px';
+                    message.style.top = sharedMemory.offsetTop + sharedMemory.offsetHeight / 2 + 'px';
+                    
+                    setTimeout(() => {
+                        sharedMemory.textContent = 'Data: 42';
+                        sharedMemory.style.backgroundColor = '#66bb6a';
+                        memoryValue = 42;
+                        message.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            message.remove();
+                            processSM1.classList.remove('active');
+                        }, 500);
+                    }, 800);
+                }, 100);
+            }, 200);
+        });
+        
+        readSharedMemoryBtn.addEventListener('click', function() {
+            if (memoryValue === null) return;
+            
+            processSM2.classList.add('active');
+            
+            // Create message from shared memory to process 2
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = 'Data: ' + memoryValue;
+            message.style.left = sharedMemory.offsetLeft + sharedMemory.offsetWidth / 2 + 'px';
+            message.style.top = sharedMemory.offsetTop + sharedMemory.offsetHeight / 2 + 'px';
+            document.getElementById('shared-memory-simulation').appendChild(message);
+            
+            // Animate message
+            setTimeout(() => {
+                message.style.transition = 'left 0.8s ease-out, top 0.8s ease-out, opacity 0.5s ease-in-out';
+                message.style.opacity = '1';
+                
+                setTimeout(() => {
+                    message.style.left = processSM2.offsetLeft + 50 + 'px';
+                    message.style.top = processSM2.offsetTop + 'px';
+                    
+                    setTimeout(() => {
+                        message.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            message.remove();
+                            processSM2.classList.remove('active');
+                        }, 500);
+                    }, 800);
+                }, 100);
+            }, 200);
+        });
+        
+        resetSharedMemoryBtn.addEventListener('click', function() {
+            processSM1.classList.remove('active');
+            processSM2.classList.remove('active');
+            sharedMemory.textContent = 'Shared Memory';
+            sharedMemory.style.backgroundColor = '#81c784';
+            memoryValue = null;
+            const messages = document.querySelectorAll('#shared-memory-simulation .message');
+            messages.forEach(msg => msg.remove());
+        });
+        
+        // Message Queue Simulation
+        const sendMessageQueueBtn = document.getElementById('send-message-queue');
+        const receiveMessageQueueBtn = document.getElementById('receive-message-queue');
+        const resetMessageQueueBtn = document.getElementById('reset-message-queue');
+        const processMQ1 = document.getElementById('process-mq-1');
+        const processMQ2 = document.getElementById('process-mq-2');
+        const queueContents = document.getElementById('queue-contents');
+        let messageCounter = 1;
+        
+        sendMessageQueueBtn.addEventListener('click', function() {
+            if (queueContents.children.length >= 3) {
+                alert('Queue is full! Receive messages first.');
+                return;
+            }
+            
+            processMQ1.classList.add('active');
+            
+            // Create message
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = 'Msg #' + messageCounter;
+            message.style.left = processMQ1.offsetLeft + 50 + 'px';
+            message.style.top = processMQ1.offsetTop + 'px';
+            document.getElementById('message-queue-simulation').appendChild(message);
+            
+            // Animate message to queue
+            setTimeout(() => {
+                message.style.transition = 'left 0.8s ease-out, top 0.8s ease-out, opacity 0.5s ease-in-out';
+                message.style.opacity = '1';
+                
+                setTimeout(() => {
+                    const queueCenterX = document.getElementById('message-queue').offsetLeft + 
+                                         document.getElementById('message-queue').offsetWidth / 2;
+                    const queueCenterY = document.getElementById('message-queue').offsetTop + 
+                                         document.getElementById('message-queue').offsetHeight / 2;
+                    
+                    message.style.left = queueCenterX + 'px';
+                    message.style.top = queueCenterY - 10 + 'px';
+                    
+                    setTimeout(() => {
+                        // Add to queue display
+                        const queueMsg = document.createElement('div');
+                        queueMsg.className = 'queue-message';
+                        queueMsg.textContent = 'Msg #' + messageCounter;
+                        queueContents.appendChild(queueMsg);
+                        messageCounter++;
+                        
+                        message.style.opacity = '0';
+                        setTimeout(() => {
+                            message.remove();
+                            processMQ1.classList.remove('active');
+                        }, 500);
+                    }, 800);
+                }, 100);
+            }, 200);
+        });
+        
+        receiveMessageQueueBtn.addEventListener('click', function() {
+            if (queueContents.children.length === 0) {
+                alert('Queue is empty! Send messages first.');
+                return;
+            }
+            
+            processMQ2.classList.add('active');
+            
+            // Get first message from queue
+            const firstMsg = queueContents.children[0];
+            const msgText = firstMsg.textContent;
+            
+            // Create message visual
+            const message = document.createElement('div');
+            message.className = 'message';
+            message.textContent = msgText;
+            const queueCenterX = document.getElementById('message-queue').offsetLeft + 
+                                 document.getElementById('message-queue').offsetWidth / 2;
+            const queueCenterY = document.getElementById('message-queue').offsetTop + 
+                                 document.getElementById('message-queue').offsetHeight / 2;
+            
+            message.style.left = queueCenterX + 'px';
+            message.style.top = queueCenterY + 10 + 'px';
+            document.getElementById('message-queue-simulation').appendChild(message);
+            
+            // Animate message to process
+            setTimeout(() => {
+                message.style.transition = 'left 0.8s ease-out, top 0.8s ease-out, opacity 0.5s ease-in-out';
+                message.style.opacity = '1';
+                
+                // Remove from queue display
+                firstMsg.style.opacity = '0';
+                setTimeout(() => {
+                    firstMsg.remove();
+                }, 300);
+                
+                setTimeout(() => {
+                    message.style.left = processMQ2.offsetLeft + 50 + 'px';
+                    message.style.top = processMQ2.offsetTop + 'px';
+                    
+                    setTimeout(() => {
+                        message.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            message.remove();
+                            processMQ2.classList.remove('active');
+                        }, 500);
+                    }, 800);
+                }, 100);
+            }, 200);
+        });
+        
+        resetMessageQueueBtn.addEventListener('click', function() {
+            processMQ1.classList.remove('active');
+            processMQ2.classList.remove('active');
+            while (queueContents.firstChild) {
+                queueContents.removeChild(queueContents.firstChild);
+            }
+            messageCounter = 1;
+            const messages = document.querySelectorAll('#message-queue-simulation .message');
+            messages.forEach(msg => msg.remove());
+        });
+        
+        // Sockets Simulation
+        const startSocketsBtn = document.getElementById('start-sockets');
+        const resetSocketsBtn = document.getElementById('reset-sockets');
+        const processSock1 = document.getElementById('process-sock-1');
+        const processSock2 = document.getElementById('process-sock-2');
+        
+        startSocketsBtn.addEventListener('click', function() {
+            processSock1.classList.add('active');
+            
+            // Create request message
+            const request = document.createElement('div');
+            request.className = 'message';
+            request.textContent = 'Request';
+            request.style.left = processSock1.offsetLeft + 50 + 'px';
+            request.style.top = processSock1.offsetTop + 'px';
+            document.getElementById('sockets-simulation').appendChild(request);
+            
+            // Animate request
+            setTimeout(() => {
+                request.style.transition = 'left 1.5s ease-out, opacity 0.5s ease-in-out';
+                request.style.opacity = '1';
+                
+                setTimeout(() => {
+                    request.style.left = processSock2.offsetLeft + 50 + 'px';
+                    
+                    setTimeout(() => {
+                        processSock2.classList.add('active');
+                        request.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            request.remove();
+                            
+                            // Create response message
+                            const response = document.createElement('div');
+                            response.className = 'message';
+                            response.textContent = 'Response';
+                            response.style.left = processSock2.offsetLeft + 50 + 'px';
+                            response.style.top = processSock2.offsetTop + 'px';
+                            document.getElementById('sockets-simulation').appendChild(response);
+                            
+                            // Animate response
+                            setTimeout(() => {
+                                response.style.transition = 'left 1.5s ease-out, opacity 0.5s ease-in-out';
+                                response.style.opacity = '1';
+                                
+                                setTimeout(() => {
+                                    response.style.left = processSock1.offsetLeft + 50 + 'px';
+                                    
+                                    setTimeout(() => {
+                                        response.style.opacity = '0';
+                                        
+                                        setTimeout(() => {
+                                            response.remove();
+                                            processSock1.classList.remove('active');
+                                            processSock2.classList.remove('active');
+                                        }, 500);
+                                    }, 1500);
+                                }, 100);
+                            }, 200);
+                        }, 500);
+                    }, 1500);
+                }, 100);
+            }, 200);
+        });
+        
+        resetSocketsBtn.addEventListener('click', function() {
+            processSock1.classList.remove('active');
+            processSock2.classList.remove('active');
+            const messages = document.querySelectorAll('#sockets-simulation .message');
+            messages.forEach(msg => msg.remove());
+        });
+    </script>
+</body>
+</html>
